@@ -1,0 +1,28 @@
+# Build output
+out/
+*.class
+
+# SQLite database (created on first run; delete to reset)
+slotify.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Logs
+*.log
+hs_err_pid*
+
+# IDEs / editors
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+bin/
+*.swp
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
