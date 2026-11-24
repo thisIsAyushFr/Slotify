@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Slotify</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">▦</span>
+      <span>Slotify</span>
+      <span class="tagline">Timetable manager</span>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="timetable">Timetable</button>
+      <button class="tab" data-tab="add">Add class</button>
+      <button class="tab" data-tab="free">Free slots</button>
+      <button class="tab" data-tab="search">Search</button>
+      <button class="tab" data-tab="manage">Manage data</button>
+    </nav>
+  </header>
+
+  <main>
+    <div id="toast" class="toast" hidden></div>
+
+    <!-- 1. Timetable grid -->
+    <section id="tab-timetable" class="panel active">
+      <div class="card">
+        <div class="card-head">
+          <h2>Weekly timetable</h2>
+          <div class="controls">
+            <div class="seg" id="tt-kind">
+              <button data-kind="batch" class="on">Batch</button>
+              <button data-kind="teacher">Teacher</button>
+            </div>
+            <select id="tt-who" aria-label="Who"></select>
+          </div>
+        </div>
+        <div class="grid-wrap"><table class="grid" id="tt-grid"></table></div>
+        <p class="muted" id="tt-summary"></p>
+      </div>
+    </section>
+
+    <!-- 2. Add class -->
+    <section id="tab-add" class="panel">
+      <div class="card narrow">
+        <h2>Add a class</h2>
+        <p class="muted">Slotify checks that the teacher teaches the subject, the batch takes it, the room is big enough, and nobody is double-booked.</p>
+        <form id="entry-form" class="form-grid">
+          <label>Teacher <select name="teacher" required></select></label>
+          <label>Subject <select name="subject" required></select></label>
+          <label>Batch <select name="batch" required></select></label>
+          <label>Room <select name="room" required></select></label>
+          <label>Day <select name="day" required></select></label>
+          <label>Period <select name="period" required></select></label>
+          <button type="submit" class="btn primary span2">Add class</button>
+        </form>
+        <div id="entry-msg" class="msg" hidden></div>
+      </div>
+    </section>
+
+    <!-- 3. Free slots -->
+    <section id="tab-free" class="panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>Free slots</h2>
+          <div class="controls">
+            <div class="seg" id="free-kind">
+              <button data-kind="teacher" class="on">Teacher</button>
+              <button data-kind="room">Room</button>
+            </div>
+            <select id="free-who" aria-label="Who"></select>
+          </div>
+        </div>
+        <p id="free-count" class="count"></p>
+        <div class="grid-wrap"><table class="grid compact" id="free-grid"></table></div>
+        <p class="legend"><span class="swatch free"></span> Free <span class="swatch busy"></span> Busy</p>
+      </div>
+    </section>
+
+    <!-- 4. Search -->
+    <section id="tab-search" class="panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>Search classes</h2>
+          <div class="controls">
+            <div class="seg" id="search-kind">
+              <button data-kind="teacher" class="on">By teacher</button>
+              <button data-kind="subject">By subject</button>
+            </div>
+            <select id="search-who" aria-label="Value"></select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="list">
+            <thead><tr><th>Day</th><th>Period</th><th>Time</th><th>Subject</th><th>Teacher</th><th>Batch</th><th>Room</th></tr></thead>
+            <tbody id="search-results"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Manage data -->
+    <section id="tab-manage" class="panel">
+      <div class="manage">
+        <div class="card">
+          <h2>Subjects</h2>
+          <form data-endpoint="subjects" class="add-form">
+            <input name="code" placeholder="Code, e.g. OS" required>
+            <input name="name" placeholder="Name" required>
+            <button class="btn primary">Add</button>
+          </form>
+          <ul class="items" id="list-subjects"></ul>
+        </div>
+
+        <div class="card">
+          <h2>Teachers</h2>
+          <form data-endpoint="teachers" class="add-form">
+            <input name="id" placeholder="Id, e.g. T4" required>
+            <input name="name" placeholder="Name" required>
+            <div class="checks" data-subjects></div>
+            <button class="btn primary">Add</button>
+          </form>
+          <ul class="items" id="list-teachers"></ul>
+        </div>
+
+        <div class="card">
+          <h2>Batches</h2>
+          <form data-endpoint="batches" class="add-form">
+            <input name="id" placeholder="Id, e.g. B3" required>
+            <input name="name" placeholder="Name" required>
+            <input name="size" type="number" min="1" placeholder="Students" required>
+            <div class="checks" data-subjects></div>
+            <button class="btn primary">Add</button>
+          </form>
+          <ul class="items" id="list-batches"></ul>
+        </div>
+
+        <div class="card">
+          <h2>Classrooms</h2>
+          <form data-endpoint="rooms" class="add-form">
+            <input name="id" placeholder="Id, e.g. R201" required>
+            <input name="capacity" type="number" min="1" placeholder="Capacity" required>
+            <button class="btn primary">Add</button>
+          </form>
+          <ul class="items" id="list-rooms"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

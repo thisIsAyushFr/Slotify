@@ -1,4 +1,5 @@
 public class TimetableEntry {
+    private int id; // database id, set after saving
     private final Teacher teacher;
     private final Subject subject;
     private final Classroom room;
@@ -12,6 +13,9 @@ public class TimetableEntry {
         this.batch = batch;
         this.slot = slot;
     }
+
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
 
     public Teacher getTeacher() { return teacher; }
     public Subject getSubject() { return subject; }
