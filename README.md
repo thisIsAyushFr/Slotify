@@ -17,9 +17,34 @@ java --enable-native-access=ALL-UNNAMED -cp "out;lib/*" Main
 
 Then open **http://localhost:8080**. Pass a port to use another one: `run.bat 9000`.
 
-Data is saved in `slotify.db`. The first run creates it with sample data
-(3 subjects, 3 teachers, 2 batches, 3 rooms, 4 classes). **To reset, stop the server and delete `slotify.db`.**
+**Terminal version:** `run.bat console` (or `java --enable-native-access=ALL-UNNAMED -cp "out;lib/*" Main console`).
+It has the same features as the web page as a numbered menu, and uses the same `slotify.db`, so
+data added in one shows up in the other. Don't run both at the same time: the web server keeps a copy
+in memory and would not see changes made from the terminal until it is restarted.
+
+Data is saved in `slotify.db`. The first run creates it with demo data
+(4 subjects, 4 teachers, 2 batches, 3 rooms, 15 classes). **To reset, stop the server and delete `slotify.db`.**
 You can open the file with any SQLite viewer (e.g. DB Browser for SQLite).
+
+## Demo walkthrough (for the presentation)
+Delete `slotify.db` first so you start from the demo data, then run `run.bat`.
+
+1. **Timetable:** show batch B1 and B2, then switch to teacher T3 (teaches in both batches).
+2. **Add class** with these values (teacher · subject · batch · room · day · period). Each should be rejected:
+
+| Try | Result |
+|---|---|
+| T1 · JAVA · B2 · R102 · MON · 1 | Clash: teacher T1 already teaching JAVA to B1 on MON P1 |
+| T4 · OS · B2 · R101 · TUE · 1 | Clash: room R101 already booked by B1 on TUE P1 |
+| T4 · OS · B1 · R102 · MON · 2 | Clash: batch B1 already has DBMS on MON P2 |
+| T1 · DBMS · B1 · R101 · FRI · 1 | Teacher T1 doesn't teach DBMS. |
+| T1 · JAVA · B1 · LAB1 · FRI · 5 | Room LAB1 (capacity 30) is too small for batch B1 (60 students). |
+
+3. **Accepted class:** T4 · OS · B1 · R101 · MON · 5. It shows up in B1's grid.
+4. **Free slots:** teacher T1 has 37 of 40 free (36 after you add a class for T1); room LAB1 has 40 of 40.
+5. **Search:** by teacher T3, and by subject JAVA (4 classes, sorted by day).
+6. **Manage data:** add a subject, then a teacher for it, then schedule it.
+7. **Persistence:** stop the server, start it again; everything is still there.
 
 ## Pages
 | Tab | What it does |
@@ -35,10 +60,11 @@ You can open the file with any SQLite viewer (e.g. DB Browser for SQLite).
 |---|---|
 | `src/Subject`, `Teacher`, `Batch`, `Classroom`, `Day`, `Slot`, `TimetableEntry` | Data model |
 | `src/TimetableManager.java` | In-memory data + rules: clash checks, validation, free slots, search |
-| `src/Database.java` | SQLite schema, sample data, load on start, save on every change |
+| `src/Database.java` | SQLite schema, demo data, load on start, save on every change |
 | `src/WebServer.java` | Serves `web/` and the JSON API (JDK built-in HTTP server) |
 | `src/Json.java` | Tiny JSON builder |
-| `src/Main.java` | Opens the database and starts the server |
+| `src/ConsoleApp.java` | Terminal menu (same rules and database as the web app) |
+| `src/Main.java` | Opens the database; starts the web server, or the terminal menu with `console` |
 | `web/` | `index.html`, `style.css`, `app.js` |
 
 ## API
