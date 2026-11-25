@@ -22,19 +22,24 @@ Data is saved in `slotify.db`. The first run creates it with sample data
 You can open the file with any SQLite viewer (e.g. DB Browser for SQLite).
 
 ## Pages
-| Tab | What it does |
+| Page | What it does |
 |---|---|
-| Timetable | Mon–Fri × P1–P8 grid for a batch or teacher; ✕ deletes a class |
-| Add class | Pick teacher, subject, batch, room, day, period; shows clash/validation errors |
-| Free slots | Free periods for a teacher or room |
-| Search | Classes by teacher or subject |
+| Dashboard | Totals, today's classes, room usage and teacher load for the week |
+| Timetable | Mon–Fri × P1–P8 grid (days as columns) for a batch (students), teacher or subject. Select a class for details or to delete it; select an empty slot to add one. Prints on one landscape page |
+| Add class | Form with a live week preview: red periods clash with the chosen teacher, room or batch (the server still makes the final check) |
+| Free slots | Free and busy periods for a teacher or room; select a free period to add a class there |
+| Search | Classes by teacher or subject (cards on small screens) |
+| Reports | Weekly timetable report for one or all batches, teachers, subjects or rooms; print / save as PDF or download `.txt` |
 | Manage data | Add subjects, teachers, batches, classrooms |
+
+The UI has a light/dark switch (remembered per browser), works on desktop, tablet and phone, and can be used with the keyboard alone.
 
 ## Project layout
 | Path | Purpose |
 |---|---|
 | `src/Subject`, `Teacher`, `Batch`, `Classroom`, `Day`, `Slot`, `TimetableEntry` | Data model |
 | `src/TimetableManager.java` | In-memory data + rules: clash checks, validation, free slots, search |
+| `src/Report.java` | Plain-text weekly timetable reports (grid + totals per day / subject) |
 | `src/Database.java` | SQLite schema, sample data, load on start, save on every change |
 | `src/WebServer.java` | Serves `web/` and the JSON API (JDK built-in HTTP server) |
 | `src/Json.java` | Tiny JSON builder |
@@ -50,3 +55,4 @@ You can open the file with any SQLite viewer (e.g. DB Browser for SQLite).
 | `DELETE /api/entries?id=N` | Delete a class |
 | `GET /api/free?teacher=T1` or `?room=R101` | Free slots |
 | `GET /api/search?teacher=` / `?subject=` / `?batch=` | Classes, sorted by day and period |
+| `GET /api/report?kind=batch\|teacher\|subject\|room&id=X` | Weekly report as plain text (leave out `id` for all; add `&download=1` to save as a file) |

@@ -4,152 +4,347 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Slotify</title>
+  <script>
+    // Set the theme before first paint: saved choice, else the system setting.
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem("slotify-theme"); } catch (e) {}
+      var dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+    })();
+  </script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M9 11h14M9 11v12h14V11M13 8v5M19 8v5M9 16h14' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="logo" aria-hidden="true">▦</span>
-      <span>Slotify</span>
-      <span class="tagline">Timetable manager</span>
+  <!-- Icon sprite: one stroke weight, drawn for this app -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="8" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.5"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.5"/><rect x="3.5" y="14.5" width="7" height="6" rx="1.5"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+    <symbol id="i-report" viewBox="0 0 24 24"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M9 12.5h6M9 16h6"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="2.75"/><path d="M4.5 6v12c0 1.5 3.4 2.75 7.5 2.75s7.5-1.25 7.5-2.75V6M4.5 12c0 1.5 3.4 2.75 7.5 2.75s7.5-1.25 7.5-2.75"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.75"/><path d="M12 2.5v2M12 19.5v2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M2.5 12h2M19.5 12h2M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M10 11v5.5M14 11v5.5M6.5 7l.8 11.6a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9L17.5 7M9.5 7V4.5h5V7"/></symbol>
+    <symbol id="i-printer" viewBox="0 0 24 24"><path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="7.5" rx="2"/><path d="M7 13.5h10v7H7z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 4.2 2.9 17.5a2 2 0 0 0 1.7 3h14.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4M12 17v.01"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3l2.2 2.05"/><path d="M19.5 4.5v4.25h-4.25"/></symbol>
+    <symbol id="i-door" viewBox="0 0 24 24"><path d="M3.5 20.5h17M6 20.5V4.5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v16"/><path d="M14.5 12.5v.01"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.75"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.25"/><path d="M3 19.5a6 6 0 0 1 12 0M15.5 5.5a3.25 3.25 0 0 1 0 6.25M17.5 14a6 6 0 0 1 3.5 5.5"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 5.5A2 2 0 0 1 7 3.5h12v14H7a2 2 0 0 0-2 2z"/><path d="M5 19.5a2 2 0 0 0 2 2h12v-4"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="app">
+    <aside class="sidebar" id="sidebar" aria-label="Main menu">
+      <div class="sidebar-head">
+        <a class="brand" href="#/dashboard" aria-label="Slotify home">
+          <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="#i-calendar"/></svg></span>
+          <span class="brand-name">Slotify</span>
+        </a>
+        <button type="button" class="icon-btn drawer-close" id="menu-close" aria-label="Close menu">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </div>
+
+      <nav aria-label="Pages">
+        <ul class="nav">
+          <li><a href="#/dashboard" data-page="dashboard" title="Dashboard"><svg class="icon" aria-hidden="true"><use href="#i-dashboard"/></svg><span>Dashboard</span></a></li>
+          <li><a href="#/timetable" data-page="timetable" title="Timetable"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg><span>Timetable</span></a></li>
+          <li><a href="#/add" data-page="add" title="Add class"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Add class</span></a></li>
+          <li><a href="#/free" data-page="free" title="Free slots"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span>Free slots</span></a></li>
+          <li><a href="#/search" data-page="search" title="Search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span>Search</span></a></li>
+          <li><a href="#/report" data-page="report" title="Reports"><svg class="icon" aria-hidden="true"><use href="#i-report"/></svg><span>Reports</span></a></li>
+          <li><a href="#/manage" data-page="manage" title="Manage data"><svg class="icon" aria-hidden="true"><use href="#i-database"/></svg><span>Manage data</span></a></li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-foot">
+        <button type="button" class="theme-toggle" id="theme-toggle" role="switch" aria-checked="false" title="Dark mode">
+          <svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg>
+          <span class="theme-label">Dark mode</span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+      </div>
+    </aside>
+    <div class="scrim" id="scrim" hidden></div>
+
+    <div class="main-col">
+      <header class="topbar">
+        <button type="button" class="icon-btn menu-btn" id="menu-btn" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">
+          <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
+        </button>
+        <h1 id="page-title" tabindex="-1">Timetable</h1>
+        <div class="topbar-actions">
+          <a class="btn primary" id="topbar-add" href="#/add">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Add class</span>
+          </a>
+        </div>
+      </header>
+
+      <main id="main" tabindex="-1">
+        <!-- Dashboard -->
+        <section id="page-dashboard" class="page" data-title="Dashboard" aria-labelledby="page-title" hidden>
+          <div class="page-head">
+            <p class="page-intro">This week at a glance.</p>
+            <div class="controls">
+              <a class="btn" href="#/timetable"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>View timetable</a>
+              <a class="btn" href="#/free"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>Find a free slot</a>
+              <a class="btn" href="#/report"><svg class="icon" aria-hidden="true"><use href="#i-printer"/></svg>Print a report</a>
+            </div>
+          </div>
+          <div class="dash" id="dash-wrap">
+            <dl class="card stats" id="dash-stats" aria-label="Totals"></dl>
+            <section class="card dash-today" aria-labelledby="today-title">
+              <div class="card-head">
+                <h2 class="card-title" id="today-title">Today</h2>
+                <span class="muted" id="today-note"></span>
+              </div>
+              <div id="dash-today"></div>
+            </section>
+            <section class="card" aria-labelledby="rooms-title">
+              <div class="card-head">
+                <h2 class="card-title" id="rooms-title">Room usage</h2>
+                <span class="muted">Busy periods out of 40</span>
+              </div>
+              <ul class="bars" id="dash-rooms"></ul>
+            </section>
+            <section class="card" aria-labelledby="load-title">
+              <div class="card-head">
+                <h2 class="card-title" id="load-title">Teacher load</h2>
+                <span class="muted">Classes out of 40 periods</span>
+              </div>
+              <ul class="bars" id="dash-teachers"></ul>
+            </section>
+          </div>
+          <div id="dash-state" hidden></div>
+        </section>
+
+        <!-- Timetable -->
+        <section id="page-timetable" class="page" data-title="Timetable" aria-labelledby="page-title" hidden>
+          <div class="page-head">
+            <p class="page-intro">The week for one batch of students, one teacher or one subject.</p>
+            <div class="controls">
+              <div class="seg" id="tt-kind" role="radiogroup" aria-label="Show the timetable for">
+                <button type="button" role="radio" data-kind="batch" class="on">Batch</button>
+                <button type="button" role="radio" data-kind="teacher">Teacher</button>
+                <button type="button" role="radio" data-kind="subject">Subject</button>
+              </div>
+              <select id="tt-who" aria-label="Which batch, teacher or subject"></select>
+              <button class="btn" id="tt-print" type="button"><svg class="icon" aria-hidden="true"><use href="#i-printer"/></svg>Print</button>
+            </div>
+          </div>
+          <h2 class="print-only" id="tt-print-title"></h2>
+          <div class="card flush">
+            <div class="grid-wrap week-wrap" id="tt-wrap"><table class="week" id="tt-grid" role="grid" aria-label="Weekly timetable"></table></div>
+            <div id="tt-state" hidden></div>
+          </div>
+          <p class="summary" id="tt-summary" aria-live="polite"></p>
+        </section>
+
+        <!-- Add class -->
+        <section id="page-add" class="page" data-title="Add class" aria-labelledby="page-title" hidden>
+          <div class="add-layout">
+            <div class="card">
+              <p class="page-intro">Slotify checks that the teacher teaches the subject, the batch takes it, the room is big enough, and nobody is double-booked.</p>
+              <div id="entry-home"><div id="entry-block">
+              <form id="entry-form" class="form-grid">
+                <label class="field">Teacher <select name="teacher" required></select></label>
+                <label class="field">Subject <select name="subject" required></select></label>
+                <label class="field">Batch <select name="batch" required></select></label>
+                <label class="field">Room <select name="room" required></select></label>
+                <label class="field">Day <select name="day" required></select></label>
+                <label class="field">Period <select name="period" required></select></label>
+                <div id="entry-check" class="msg span2" aria-live="polite" hidden></div>
+                <button type="submit" class="btn primary span2">Add class</button>
+              </form>
+              <div id="entry-msg" class="msg" role="status" aria-live="polite" hidden></div>
+              </div></div>
+            </div>
+            <section class="card" aria-labelledby="preview-title">
+              <div class="card-head">
+                <h2 class="card-title" id="preview-title">Week preview</h2>
+                <span class="legend">
+                  <span><span class="swatch free"></span>Free</span>
+                  <span><span class="swatch clash"></span>Clash</span>
+                  <span><span class="swatch selected"></span>Selected</span>
+                </span>
+              </div>
+              <p class="muted preview-note">Red periods clash with the chosen teacher, room or batch. Pick a period to choose it.</p>
+              <div class="grid-wrap"><table class="week compact" id="clash-grid" role="grid" aria-label="Week preview"></table></div>
+            </section>
+          </div>
+        </section>
+
+        <!-- Free slots -->
+        <section id="page-free" class="page" data-title="Free slots" aria-labelledby="page-title" hidden>
+          <div class="page-head">
+            <p class="page-intro">When a teacher or a room is available this week.</p>
+            <div class="controls">
+              <div class="seg" id="free-kind" role="radiogroup" aria-label="Show free slots for">
+                <button type="button" role="radio" data-kind="teacher" class="on">Teacher</button>
+                <button type="button" role="radio" data-kind="room">Room</button>
+              </div>
+              <select id="free-who" aria-label="Which teacher or room"></select>
+            </div>
+          </div>
+          <div class="card flush">
+            <div class="free-head">
+              <p id="free-count" class="count" aria-live="polite"></p>
+              <span class="legend">
+                <span><span class="swatch free"></span>Free</span>
+                <span><span class="swatch busy"></span>Busy</span>
+              </span>
+            </div>
+            <div class="grid-wrap week-wrap" id="free-wrap"><table class="week" id="free-grid" role="grid" aria-label="Free and busy periods"></table></div>
+            <div id="free-state" hidden></div>
+          </div>
+        </section>
+
+        <!-- Search -->
+        <section id="page-search" class="page" data-title="Search" aria-labelledby="page-title" hidden>
+          <div class="page-head">
+            <p class="page-intro">Every class for a teacher or a subject, in week order.</p>
+            <div class="controls">
+              <div class="seg" id="search-kind" role="radiogroup" aria-label="Search by">
+                <button type="button" role="radio" data-kind="teacher" class="on">By teacher</button>
+                <button type="button" role="radio" data-kind="subject">By subject</button>
+              </div>
+              <select id="search-who" aria-label="Teacher or subject to search for"></select>
+            </div>
+          </div>
+          <p class="result-count" id="search-count" aria-live="polite"></p>
+          <div class="table-wrap" id="search-wrap">
+            <table class="list stack">
+              <caption class="sr-only" id="search-caption">Classes found</caption>
+              <thead><tr><th scope="col">Day</th><th scope="col">Period</th><th scope="col">Time</th><th scope="col">Subject</th><th scope="col">Teacher</th><th scope="col">Batch</th><th scope="col">Room</th></tr></thead>
+              <tbody id="search-results"></tbody>
+            </table>
+          </div>
+          <div class="card" id="search-state" hidden></div>
+        </section>
+
+        <!-- Reports -->
+        <section id="page-report" class="page" data-title="Reports" aria-labelledby="page-title" hidden>
+          <div class="page-head">
+            <p class="page-intro">A printable weekly report, built by the server.</p>
+            <div class="controls">
+              <div class="seg" id="report-kind" role="radiogroup" aria-label="Report on">
+                <button type="button" role="radio" data-kind="batch" class="on">Batch</button>
+                <button type="button" role="radio" data-kind="teacher">Teacher</button>
+                <button type="button" role="radio" data-kind="subject">Subject</button>
+                <button type="button" role="radio" data-kind="room">Room</button>
+              </div>
+              <select id="report-who" aria-label="Which one to report on"></select>
+              <button class="btn" id="report-print" type="button"><svg class="icon" aria-hidden="true"><use href="#i-printer"/></svg>Print / PDF</button>
+              <a class="btn" id="report-download" href="#"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Download .txt</a>
+            </div>
+          </div>
+          <div class="card report-card">
+            <div id="report-wrap"><pre id="report-text" class="report" tabindex="0" aria-label="Report text"></pre></div>
+            <div id="report-state" hidden></div>
+          </div>
+        </section>
+
+        <!-- Manage data -->
+        <section id="page-manage" class="page" data-title="Manage data" aria-labelledby="page-title" hidden>
+          <div class="manage">
+            <section class="card" aria-labelledby="subjects-title">
+              <div class="card-head"><h2 class="card-title" id="subjects-title">Subjects</h2><span class="badge" id="count-subjects"></span></div>
+              <form data-endpoint="subjects" class="add-form" aria-labelledby="subjects-title">
+                <div class="field-row">
+                  <label class="field">Code <input name="code" placeholder="e.g. OS" autocomplete="off" required></label>
+                  <label class="field">Name <input name="name" placeholder="e.g. Operating Systems" autocomplete="off" required></label>
+                </div>
+                <div class="msg err form-error" role="alert" hidden></div>
+                <button class="btn primary" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add subject</button>
+              </form>
+              <ul class="items" id="list-subjects" aria-label="Subjects"></ul>
+            </section>
+
+            <section class="card" aria-labelledby="teachers-title">
+              <div class="card-head"><h2 class="card-title" id="teachers-title">Teachers</h2><span class="badge" id="count-teachers"></span></div>
+              <form data-endpoint="teachers" class="add-form" aria-labelledby="teachers-title">
+                <div class="field-row">
+                  <label class="field">ID <input name="id" placeholder="e.g. T4" autocomplete="off" required></label>
+                  <label class="field">Name <input name="name" placeholder="e.g. Rao" autocomplete="off" required></label>
+                </div>
+                <fieldset class="checks-field">
+                  <legend>Subjects they teach</legend>
+                  <div class="checks" data-subjects></div>
+                </fieldset>
+                <div class="msg err form-error" role="alert" hidden></div>
+                <button class="btn primary" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add teacher</button>
+              </form>
+              <ul class="items" id="list-teachers" aria-label="Teachers"></ul>
+            </section>
+
+            <section class="card" aria-labelledby="batches-title">
+              <div class="card-head"><h2 class="card-title" id="batches-title">Batches</h2><span class="badge" id="count-batches"></span></div>
+              <form data-endpoint="batches" class="add-form" aria-labelledby="batches-title">
+                <div class="field-row">
+                  <label class="field">ID <input name="id" placeholder="e.g. B3" autocomplete="off" required></label>
+                  <label class="field">Name <input name="name" placeholder="e.g. CSE-C" autocomplete="off" required></label>
+                </div>
+                <label class="field">Students <input name="size" type="number" min="1" inputmode="numeric" placeholder="e.g. 58" required></label>
+                <fieldset class="checks-field">
+                  <legend>Subjects they take</legend>
+                  <div class="checks" data-subjects></div>
+                </fieldset>
+                <div class="msg err form-error" role="alert" hidden></div>
+                <button class="btn primary" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add batch</button>
+              </form>
+              <ul class="items" id="list-batches" aria-label="Batches"></ul>
+            </section>
+
+            <section class="card" aria-labelledby="rooms-title-m">
+              <div class="card-head"><h2 class="card-title" id="rooms-title-m">Classrooms</h2><span class="badge" id="count-rooms"></span></div>
+              <form data-endpoint="rooms" class="add-form" aria-labelledby="rooms-title-m">
+                <div class="field-row">
+                  <label class="field">ID <input name="id" placeholder="e.g. R201" autocomplete="off" required></label>
+                  <label class="field">Seats <input name="capacity" type="number" min="1" inputmode="numeric" placeholder="e.g. 60" required></label>
+                </div>
+                <div class="msg err form-error" role="alert" hidden></div>
+                <button class="btn primary" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add classroom</button>
+              </form>
+              <ul class="items" id="list-rooms" aria-label="Classrooms"></ul>
+            </section>
+          </div>
+        </section>
+      </main>
     </div>
-    <nav class="tabs" role="tablist">
-      <button class="tab active" data-tab="timetable">Timetable</button>
-      <button class="tab" data-tab="add">Add class</button>
-      <button class="tab" data-tab="free">Free slots</button>
-      <button class="tab" data-tab="search">Search</button>
-      <button class="tab" data-tab="manage">Manage data</button>
-    </nav>
-  </header>
+  </div>
 
-  <main>
-    <div id="toast" class="toast" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="lesson-pop" class="popover" popover role="dialog" aria-labelledby="pop-title"></div>
 
-    <!-- 1. Timetable grid -->
-    <section id="tab-timetable" class="panel active">
-      <div class="card">
-        <div class="card-head">
-          <h2>Weekly timetable</h2>
-          <div class="controls">
-            <div class="seg" id="tt-kind">
-              <button data-kind="batch" class="on">Batch</button>
-              <button data-kind="teacher">Teacher</button>
-            </div>
-            <select id="tt-who" aria-label="Who"></select>
-          </div>
-        </div>
-        <div class="grid-wrap"><table class="grid" id="tt-grid"></table></div>
-        <p class="muted" id="tt-summary"></p>
+  <dialog id="add-dialog" class="modal" aria-labelledby="add-dialog-title">
+    <div class="modal-head">
+      <h2 id="add-dialog-title">Add a class</h2>
+      <button type="button" class="icon-btn sm" id="add-dialog-close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="modal-body" id="add-dialog-body"></div>
+  </dialog>
+
+  <dialog id="confirm-dialog" class="modal sm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <form method="dialog">
+      <div class="modal-head"><h2 id="confirm-title">Delete this class?</h2></div>
+      <p class="modal-body" id="confirm-text"></p>
+      <div class="modal-actions">
+        <button class="btn" value="cancel" autofocus>Cancel</button>
+        <button class="btn danger" value="ok" id="confirm-ok"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg><span>Delete</span></button>
       </div>
-    </section>
-
-    <!-- 2. Add class -->
-    <section id="tab-add" class="panel">
-      <div class="card narrow">
-        <h2>Add a class</h2>
-        <p class="muted">Slotify checks that the teacher teaches the subject, the batch takes it, the room is big enough, and nobody is double-booked.</p>
-        <form id="entry-form" class="form-grid">
-          <label>Teacher <select name="teacher" required></select></label>
-          <label>Subject <select name="subject" required></select></label>
-          <label>Batch <select name="batch" required></select></label>
-          <label>Room <select name="room" required></select></label>
-          <label>Day <select name="day" required></select></label>
-          <label>Period <select name="period" required></select></label>
-          <button type="submit" class="btn primary span2">Add class</button>
-        </form>
-        <div id="entry-msg" class="msg" hidden></div>
-      </div>
-    </section>
-
-    <!-- 3. Free slots -->
-    <section id="tab-free" class="panel">
-      <div class="card">
-        <div class="card-head">
-          <h2>Free slots</h2>
-          <div class="controls">
-            <div class="seg" id="free-kind">
-              <button data-kind="teacher" class="on">Teacher</button>
-              <button data-kind="room">Room</button>
-            </div>
-            <select id="free-who" aria-label="Who"></select>
-          </div>
-        </div>
-        <p id="free-count" class="count"></p>
-        <div class="grid-wrap"><table class="grid compact" id="free-grid"></table></div>
-        <p class="legend"><span class="swatch free"></span> Free <span class="swatch busy"></span> Busy</p>
-      </div>
-    </section>
-
-    <!-- 4. Search -->
-    <section id="tab-search" class="panel">
-      <div class="card">
-        <div class="card-head">
-          <h2>Search classes</h2>
-          <div class="controls">
-            <div class="seg" id="search-kind">
-              <button data-kind="teacher" class="on">By teacher</button>
-              <button data-kind="subject">By subject</button>
-            </div>
-            <select id="search-who" aria-label="Value"></select>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table class="list">
-            <thead><tr><th>Day</th><th>Period</th><th>Time</th><th>Subject</th><th>Teacher</th><th>Batch</th><th>Room</th></tr></thead>
-            <tbody id="search-results"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- 5. Manage data -->
-    <section id="tab-manage" class="panel">
-      <div class="manage">
-        <div class="card">
-          <h2>Subjects</h2>
-          <form data-endpoint="subjects" class="add-form">
-            <input name="code" placeholder="Code, e.g. OS" required>
-            <input name="name" placeholder="Name" required>
-            <button class="btn primary">Add</button>
-          </form>
-          <ul class="items" id="list-subjects"></ul>
-        </div>
-
-        <div class="card">
-          <h2>Teachers</h2>
-          <form data-endpoint="teachers" class="add-form">
-            <input name="id" placeholder="Id, e.g. T4" required>
-            <input name="name" placeholder="Name" required>
-            <div class="checks" data-subjects></div>
-            <button class="btn primary">Add</button>
-          </form>
-          <ul class="items" id="list-teachers"></ul>
-        </div>
-
-        <div class="card">
-          <h2>Batches</h2>
-          <form data-endpoint="batches" class="add-form">
-            <input name="id" placeholder="Id, e.g. B3" required>
-            <input name="name" placeholder="Name" required>
-            <input name="size" type="number" min="1" placeholder="Students" required>
-            <div class="checks" data-subjects></div>
-            <button class="btn primary">Add</button>
-          </form>
-          <ul class="items" id="list-batches"></ul>
-        </div>
-
-        <div class="card">
-          <h2>Classrooms</h2>
-          <form data-endpoint="rooms" class="add-form">
-            <input name="id" placeholder="Id, e.g. R201" required>
-            <input name="capacity" type="number" min="1" placeholder="Capacity" required>
-            <button class="btn primary">Add</button>
-          </form>
-          <ul class="items" id="list-rooms"></ul>
-        </div>
-      </div>
-    </section>
-  </main>
+    </form>
+  </dialog>
 
   <script src="app.js"></script>
 </body>

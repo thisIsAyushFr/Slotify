@@ -58,6 +58,7 @@ public class WebServer {
                     case "DELETE /api/entries" -> send(ex, 200, deleteEntry(q));
                     case "GET /api/free" -> send(ex, 200, freeSlots(q));
                     case "GET /api/search" -> send(ex, 200, search(q));
+                    case "GET /api/report" -> sendReport(ex, q);
                     default -> send(ex, 404, Json.error("No such endpoint: " + route));
                 }
             }
@@ -186,6 +187,29 @@ public class WebServer {
             throw new BadRequest("Give ?teacher=, ?subject= or ?batch=.");
         }
         return Json.array(found, Json::entry);
+    }
+
+    /** Plain-text weekly report: ?kind=batch|teacher|subject|room&id=X (no id = all). &download=1 saves it as a file. */
+    private void sendReport(HttpExchange ex, Map<String, String> q) throws BadRequest, IOException {
+        String kind = q.getOrDefault("kind", "batch");
+        if (!Report.KINDS.contains(kind)) throw new BadRequest("kind must be batch, teacher, subject or room.");
+        String id = q.get("id");
+        if (id != null && id.isBlank()) id = null;
+        if (id != null && kind.equals("subject")) id = id.toUpperCase();
+        boolean known = id == null || switch (kind) {
+            case "batch" -> manager.getBatch(id) != null;
+            case "teacher" -> manager.getTeacher(id) != null;
+            case "subject" -> manager.getSubject(id) != null;
+            default -> manager.getRoom(id) != null;
+        };
+        if (!known) throw new BadRequest("No " + kind + " with id " + id + ".");
+
+        String text = Report.weekly(manager, kind, id);
+        if (q.containsKey("download")) {
+            String name = "slotify-" + (id == null ? kind + "s" : kind + "-" + id.replaceAll("[^A-Za-z0-9_-]", "_"));
+            ex.getResponseHeaders().set("Content-Disposition", "attachment; filename=\"" + name + "-report.txt\"");
+        }
+        sendBytes(ex, 200, "text/plain; charset=utf-8", text.getBytes(StandardCharsets.UTF_8));
     }
 
     // ---------- Input helpers ----------
