@@ -20,7 +20,7 @@ public class Database implements AutoCloseable {
         }
     }
 
-    /** Creates tables if missing; seeds sample data if the database is empty. */
+    /** Creates tables if missing; starts empty. */
     public void init() throws SQLException {
         try (Statement st = conn.createStatement()) {
             st.execute("""
@@ -74,59 +74,6 @@ public class Database implements AutoCloseable {
                     period       INTEGER NOT NULL,
                     reason       TEXT NOT NULL,
                     created_at   TEXT NOT NULL)""");
-
-            try (ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM subjects")) {
-                if (rs.next() && rs.getInt(1) == 0) seed();
-            }
-        }
-    }
-
-    private void seed() throws SQLException {
-        System.out.println("Empty database: adding demo data...");
-        insertSubject(new Subject("JAVA", "Java Programming"));
-        insertSubject(new Subject("DBMS", "Database Systems"));
-        insertSubject(new Subject("MATH", "Discrete Mathematics"));
-        insertSubject(new Subject("OS", "Operating Systems"));
-
-        insertTeacher(new Teacher("T1", "Sharma", List.of("JAVA")));
-        insertTeacher(new Teacher("T2", "Verma", List.of("DBMS")));
-        insertTeacher(new Teacher("T3", "Gupta", List.of("MATH", "JAVA")));
-        insertTeacher(new Teacher("T4", "Iyer", List.of("OS")));
-
-        insertBatch(new Batch("B1", "CSE-A", 60, List.of("JAVA", "DBMS", "MATH", "OS")));
-        insertBatch(new Batch("B2", "CSE-B", 45, List.of("JAVA", "DBMS", "MATH", "OS")));
-
-        insertRoom(new Classroom("R101", 60));
-        insertRoom(new Classroom("R102", 60));
-        insertRoom(new Classroom("LAB1", 30)); // unused: the "room too small" example
-
-        // B1 always meets in R101, B2 in R102. No teacher, room or batch repeats in a slot.
-        String sql = "INSERT INTO entries(teacher_id, subject_code, room_id, batch_id, day, period) VALUES (?,?,?,?,?,?)";
-        String[][] rows = {
-            // B1
-            {"T1", "JAVA", "R101", "B1", "MON", "1"},
-            {"T2", "DBMS", "R101", "B1", "MON", "2"},
-            {"T3", "MATH", "R101", "B1", "TUE", "1"},
-            {"T4", "OS",   "R101", "B1", "TUE", "3"},
-            {"T1", "JAVA", "R101", "B1", "WED", "2"},
-            {"T2", "DBMS", "R101", "B1", "THU", "1"},
-            {"T3", "MATH", "R101", "B1", "FRI", "2"},
-            {"T4", "OS",   "R101", "B1", "FRI", "4"},
-            // B2
-            {"T3", "MATH", "R102", "B2", "MON", "1"},
-            {"T1", "JAVA", "R102", "B2", "MON", "3"},
-            {"T2", "DBMS", "R102", "B2", "TUE", "2"},
-            {"T4", "OS",   "R102", "B2", "WED", "1"},
-            {"T3", "JAVA", "R102", "B2", "THU", "2"},
-            {"T2", "DBMS", "R102", "B2", "FRI", "1"},
-            {"T3", "MATH", "R102", "B2", "FRI", "3"},
-        };
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            for (String[] r : rows) {
-                for (int i = 0; i < 5; i++) ps.setString(i + 1, r[i]);
-                ps.setInt(6, Integer.parseInt(r[5]));
-                ps.executeUpdate();
-            }
         }
     }
 
