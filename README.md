@@ -22,8 +22,9 @@ It has the same features as the web page as a numbered menu, and uses the same `
 data added in one shows up in the other. Don't run both at the same time: the web server keeps a copy
 in memory and would not see changes made from the terminal until it is restarted.
 
-Data is saved in `slotify.db`. The first run creates it empty; add subjects, teachers, batches and rooms on the **Manage data** page.
-**To reset, stop the server and delete `slotify.db`.**
+Data is saved in `slotify.db` (not in git). When it is missing or empty, the app fills it from `data/demo.sql`:
+the CSE-AIML 3G1 and 3G2 timetables plus 7 recorded clashes.
+**To reset to the demo data, stop the server and delete `slotify.db`.**
 You can open the file with any SQLite viewer (e.g. DB Browser for SQLite).
 
 ## Pages

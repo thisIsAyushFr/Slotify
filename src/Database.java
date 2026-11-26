@@ -74,6 +74,38 @@ public class Database implements AutoCloseable {
                     period       INTEGER NOT NULL,
                     reason       TEXT NOT NULL,
                     created_at   TEXT NOT NULL)""");
+
+            try (ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM subjects")) {
+                if (rs.next() && rs.getInt(1) == 0) loadDemoData();
+            }
+        }
+    }
+
+    /** Fills an empty database from data/demo.sql (committed to git, unlike slotify.db). */
+    private void loadDemoData() throws SQLException {
+        java.nio.file.Path file = java.nio.file.Path.of("data", "demo.sql");
+        if (!java.nio.file.Files.isRegularFile(file)) return;
+        String sql;
+        try {
+            sql = java.nio.file.Files.readString(file);
+        } catch (java.io.IOException e) {
+            System.err.println("Could not read " + file + ": " + e.getMessage());
+            return;
+        }
+        System.out.println("Empty database: loading demo data from " + file);
+        boolean auto = conn.getAutoCommit();
+        conn.setAutoCommit(false);
+        try (Statement st = conn.createStatement()) {
+            for (String line : sql.split("\\R")) {
+                String s = line.trim();
+                if (!s.isEmpty() && !s.startsWith("--")) st.execute(s);
+            }
+            conn.commit();
+        } catch (SQLException e) {
+            conn.rollback();
+            throw e;
+        } finally {
+            conn.setAutoCommit(auto);
         }
     }
 
