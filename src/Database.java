@@ -63,6 +63,18 @@ public class Database implements AutoCloseable {
                     UNIQUE (room_id, day, period),
                     UNIQUE (batch_id, day, period))""");
 
+            st.execute("""
+                CREATE TABLE IF NOT EXISTS conflicts (
+                    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+                    teacher_id   TEXT NOT NULL REFERENCES teachers(id),
+                    subject_code TEXT NOT NULL REFERENCES subjects(code),
+                    room_id      TEXT NOT NULL REFERENCES rooms(id),
+                    batch_id     TEXT NOT NULL REFERENCES batches(id),
+                    day          TEXT NOT NULL,
+                    period       INTEGER NOT NULL,
+                    reason       TEXT NOT NULL,
+                    created_at   TEXT NOT NULL)""");
+
             try (ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM subjects")) {
                 if (rs.next() && rs.getInt(1) == 0) seed();
             }
@@ -70,28 +82,44 @@ public class Database implements AutoCloseable {
     }
 
     private void seed() throws SQLException {
-        System.out.println("Empty database: adding sample data...");
+        System.out.println("Empty database: adding demo data...");
         insertSubject(new Subject("JAVA", "Java Programming"));
         insertSubject(new Subject("DBMS", "Database Systems"));
         insertSubject(new Subject("MATH", "Discrete Mathematics"));
+        insertSubject(new Subject("OS", "Operating Systems"));
 
         insertTeacher(new Teacher("T1", "Sharma", List.of("JAVA")));
         insertTeacher(new Teacher("T2", "Verma", List.of("DBMS")));
         insertTeacher(new Teacher("T3", "Gupta", List.of("MATH", "JAVA")));
+        insertTeacher(new Teacher("T4", "Iyer", List.of("OS")));
 
-        insertBatch(new Batch("B1", "CSE-A", 60, List.of("JAVA", "DBMS", "MATH")));
-        insertBatch(new Batch("B2", "CSE-B", 55, List.of("JAVA", "MATH")));
+        insertBatch(new Batch("B1", "CSE-A", 60, List.of("JAVA", "DBMS", "MATH", "OS")));
+        insertBatch(new Batch("B2", "CSE-B", 45, List.of("JAVA", "DBMS", "MATH", "OS")));
 
         insertRoom(new Classroom("R101", 60));
         insertRoom(new Classroom("R102", 60));
-        insertRoom(new Classroom("LAB1", 30));
+        insertRoom(new Classroom("LAB1", 30)); // unused: the "room too small" example
 
+        // B1 always meets in R101, B2 in R102. No teacher, room or batch repeats in a slot.
         String sql = "INSERT INTO entries(teacher_id, subject_code, room_id, batch_id, day, period) VALUES (?,?,?,?,?,?)";
         String[][] rows = {
+            // B1
             {"T1", "JAVA", "R101", "B1", "MON", "1"},
-            {"T2", "DBMS", "R102", "B1", "MON", "2"},
-            {"T3", "MATH", "R101", "B2", "TUE", "1"},
-            {"T1", "JAVA", "R102", "B2", "WED", "3"},
+            {"T2", "DBMS", "R101", "B1", "MON", "2"},
+            {"T3", "MATH", "R101", "B1", "TUE", "1"},
+            {"T4", "OS",   "R101", "B1", "TUE", "3"},
+            {"T1", "JAVA", "R101", "B1", "WED", "2"},
+            {"T2", "DBMS", "R101", "B1", "THU", "1"},
+            {"T3", "MATH", "R101", "B1", "FRI", "2"},
+            {"T4", "OS",   "R101", "B1", "FRI", "4"},
+            // B2
+            {"T3", "MATH", "R102", "B2", "MON", "1"},
+            {"T1", "JAVA", "R102", "B2", "MON", "3"},
+            {"T2", "DBMS", "R102", "B2", "TUE", "2"},
+            {"T4", "OS",   "R102", "B2", "WED", "1"},
+            {"T3", "JAVA", "R102", "B2", "THU", "2"},
+            {"T2", "DBMS", "R102", "B2", "FRI", "1"},
+            {"T3", "MATH", "R102", "B2", "FRI", "3"},
         };
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             for (String[] r : rows) {
@@ -138,6 +166,18 @@ public class Database implements AutoCloseable {
                             new Slot(Day.valueOf(rs.getString(6)), rs.getInt(7)));
                     e.setId(rs.getInt(1));
                     m.putEntry(e);
+                }
+            }
+
+            try (ResultSet rs = st.executeQuery(
+                    "SELECT id, teacher_id, subject_code, room_id, batch_id, day, period, reason, created_at "
+                    + "FROM conflicts ORDER BY id")) {
+                while (rs.next()) {
+                    m.addConflict(new Conflict(rs.getInt(1),
+                            m.getTeacher(rs.getString(2)), m.getSubject(rs.getString(3)),
+                            m.getRoom(rs.getString(4)), m.getBatch(rs.getString(5)),
+                            new Slot(Day.valueOf(rs.getString(6)), rs.getInt(7)),
+                            rs.getString(8), rs.getString(9)));
                 }
             }
         }
@@ -207,6 +247,33 @@ public class Database implements AutoCloseable {
                 keys.next();
                 return keys.getInt(1);
             }
+        }
+    }
+
+    /** Saves a recorded clash and returns its new id. */
+    public int insertConflict(Conflict c) throws SQLException {
+        String sql = "INSERT INTO conflicts(teacher_id, subject_code, room_id, batch_id, day, period, reason, created_at) "
+                + "VALUES (?,?,?,?,?,?,?,?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, c.getTeacher().getId());
+            ps.setString(2, c.getSubject().getCode());
+            ps.setString(3, c.getRoom().getId());
+            ps.setString(4, c.getBatch().getId());
+            ps.setString(5, c.getSlot().getDay().name());
+            ps.setInt(6, c.getSlot().getPeriod());
+            ps.setString(7, c.getReason());
+            ps.setString(8, c.getTime());
+            ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                keys.next();
+                return keys.getInt(1);
+            }
+        }
+    }
+
+    public void clearConflicts() throws SQLException {
+        try (Statement st = conn.createStatement()) {
+            st.executeUpdate("DELETE FROM conflicts");
         }
     }
 

@@ -62,6 +62,19 @@ public final class Json {
                 + ",\"end\":" + str(s.getEndTime().toString()) + "}";
     }
 
+    public static String conflict(Conflict c) {
+        return "{\"id\":" + c.getId()
+                + ",\"teacher\":" + str(c.getTeacher().getId())
+                + ",\"teacherName\":" + str(c.getTeacher().getName())
+                + ",\"subject\":" + str(c.getSubject().getCode())
+                + ",\"room\":" + str(c.getRoom().getId())
+                + ",\"batch\":" + str(c.getBatch().getId())
+                + ",\"kind\":" + str(c.getKind())
+                + ",\"reason\":" + str(c.getReason())
+                + ",\"time\":" + str(c.getTime())
+                + ",\"slot\":" + slot(c.getSlot()) + "}";
+    }
+
     public static String entry(TimetableEntry e) {
         return "{\"id\":" + e.getId()
                 + ",\"teacher\":" + str(e.getTeacher().getId())

@@ -18,6 +18,7 @@ public class TimetableManager {
     private final HashMap<String, Batch> batches = new LinkedHashMap<>();
     private final HashMap<String, Classroom> rooms = new LinkedHashMap<>();
     private final ArrayList<TimetableEntry> entries = new ArrayList<>();
+    private final ArrayList<Conflict> conflicts = new ArrayList<>();
 
     // ---------- Member 1: storage ----------
 
@@ -79,6 +80,22 @@ public class TimetableManager {
     /** Adds an entry that has already been checked (and saved). */
     public void putEntry(TimetableEntry e) {
         entries.add(e);
+    }
+
+    // ---------- Recorded clashes ----------
+
+    public void addConflict(Conflict c) { conflicts.add(c); }
+    public List<Conflict> getConflicts() { return conflicts; }
+
+    public List<Conflict> getConflictsForTeacher(String teacherId) {
+        return conflicts.stream().filter(c -> c.getTeacher().getId().equals(teacherId)).collect(Collectors.toList());
+    }
+
+    /** Removes every recorded clash; returns how many there were. */
+    public int clearConflicts() {
+        int n = conflicts.size();
+        conflicts.clear();
+        return n;
     }
 
     public boolean removeEntry(int id) {

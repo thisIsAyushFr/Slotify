@@ -56,6 +56,8 @@ public class WebServer {
                     case "POST /api/rooms" -> send(ex, 201, addRoom(body(ex)));
                     case "POST /api/entries" -> send(ex, 201, addEntry(body(ex)));
                     case "DELETE /api/entries" -> send(ex, 200, deleteEntry(q));
+                    case "GET /api/conflicts" -> send(ex, 200, Json.array(manager.getConflicts(), Json::conflict));
+                    case "DELETE /api/conflicts" -> send(ex, 200, clearConflicts());
                     case "GET /api/free" -> send(ex, 200, freeSlots(q));
                     case "GET /api/search" -> send(ex, 200, search(q));
                     case "GET /api/report" -> sendReport(ex, q);
@@ -79,6 +81,7 @@ public class WebServer {
                 + ",\"batches\":" + Json.array(manager.getBatches(), Json::batch)
                 + ",\"rooms\":" + Json.array(manager.getRooms(), Json::room)
                 + ",\"entries\":" + Json.array(manager.getEntries(), Json::entry)
+                + ",\"conflicts\":" + Json.array(manager.getConflicts(), Json::conflict)
                 + ",\"periods\":" + Slot.PERIODS_PER_DAY
                 + ",\"days\":" + Json.array(Arrays.asList(Day.values()), d -> Json.str(d.name()))
                 + "}";
@@ -139,7 +142,14 @@ public class WebServer {
         TimetableEntry e = new TimetableEntry(t, s, r, b, slotFrom(f));
 
         String error = manager.checkEntry(e);
-        if (error != null) throw new BadRequest(error);
+        if (error != null) {
+            if (Conflict.isClash(error)) {            // keep a record of every blocked clash
+                Conflict c = new Conflict(e, error);
+                c.setId(db.insertConflict(c));
+                manager.addConflict(c);
+            }
+            throw new BadRequest(error);
+        }
         e.setId(db.insertEntry(e));
         manager.putEntry(e);
         return Json.entry(e);
@@ -155,6 +165,11 @@ public class WebServer {
         if (!manager.removeEntry(id)) throw new BadRequest("No class with id " + id + ".");
         db.deleteEntry(id);
         return "{\"deleted\":" + id + "}";
+    }
+
+    private String clearConflicts() throws SQLException {
+        db.clearConflicts();
+        return "{\"cleared\":" + manager.clearConflicts() + "}";
     }
 
     private String freeSlots(Map<String, String> q) throws BadRequest {

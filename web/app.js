@@ -1,6 +1,6 @@
 // Slotify frontend: talks to the Java server's /api endpoints.
 
-const state = { subjects: [], teachers: [], batches: [], rooms: [], entries: [], days: [], periods: 8 };
+const state = { subjects: [], teachers: [], batches: [], rooms: [], entries: [], conflicts: [], days: [], periods: 8 };
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -22,7 +22,8 @@ const postForm = (url, data) => api("POST", url, data);
 
 async function reload() {
   Object.assign(state, await getJSON("/api/data"));
-  state.loaded = true;
+  const n = state.conflicts.length;
+  $('.tab[data-tab="conflicts"]').textContent = n ? `Conflicts (${n})` : "Conflicts";
   fillDropdowns();
   renderManage();
   await renderActiveTab();
@@ -247,19 +248,10 @@ for (const id of ["tt-kind", "free-kind", "search-kind", "report-kind"]) {
 
 function renderActiveTab() {
   const tab = activeTab();
-  if (!state.loaded) {
-    // First load still running: show placeholders, not "nothing here".
-    if (tab === "dashboard") dashboardSkeleton();
-    else if (tab === "timetable") { setViewState("tt", null); skeletonWeek($("#tt-grid")); }
-    return;
-  }
-  // Returns the render's promise so callers (e.g. reload) can wait for it.
-  if (tab === "dashboard") return renderDashboard();
-  if (tab === "timetable") return renderTimetable();
-  if (tab === "add") return renderAddPreview();
-  if (tab === "free") return renderFree();
-  if (tab === "search") return renderSearch();
-  if (tab === "report") return renderReport();
+  if (tab === "timetable") renderTimetable();
+  else if (tab === "free") renderFree();
+  else if (tab === "search") renderSearch();
+  else if (tab === "conflicts") renderConflicts();
 }
 
 // ---------- Dropdowns ----------
@@ -717,11 +709,11 @@ $("#entry-form").addEventListener("submit", async ev => {
     await reload();
   } catch (err) {
     msg.className = "msg err";
-    msg.replaceChildren(icon("alert"), el("span", {}, err.message));
-    msg.setAttribute("role", "alert");
-  } finally {
-    btn.removeAttribute("aria-busy");
-    btn.disabled = false;
+    msg.textContent = err.message;
+    if (err.message.startsWith("Clash:")) {
+      msg.textContent += "  (Saved in the Conflicts tab.)";
+      await reload().catch(() => {}); // pick up the new conflict record and the tab count
+    }
   }
   if (!addDialog.open || msg.classList.contains("err")) msg.hidden = false;
 });
@@ -883,10 +875,54 @@ async function renderReport() {
   pre.textContent = text;
 }
 
-$("#report-print").addEventListener("click", () => window.print());
-$("#tt-print").addEventListener("click", () => window.print());
+// ---------- 5. Conflicts ----------
 
-// ---------- 7. Manage data ----------
+const KIND_LABEL = { TEACHER: "Teacher clash", ROOM: "Room clash", BATCH: "Batch clash" };
+
+function renderConflicts() {
+  const all = state.conflicts;
+  $("#cf-total").textContent = all.length ? `${all.length} blocked clash(es) recorded` : "No clashes recorded yet";
+  $("#cf-clear").disabled = !all.length;
+
+  const byTeacher = new Map(state.teachers.map(t => [t.id, []]));
+  for (const c of all) byTeacher.get(c.teacher)?.push(c);
+
+  // Teachers with conflicts first (most first), then the rest in id order.
+  const teachers = [...state.teachers].sort((a, b) =>
+    byTeacher.get(b.id).length - byTeacher.get(a.id).length || a.id.localeCompare(b.id));
+
+  $("#cf-cards").replaceChildren(...teachers.map(t => {
+    const list = byTeacher.get(t.id);
+    const bad = list.length > 0;
+    const items = bad
+      ? [...list].reverse().map(c => el("div", { class: "cf-item" },
+          el("div", { class: "top" },
+            el("span", { class: "kind" }, KIND_LABEL[c.kind] ?? c.kind),
+            el("b", {}, `${c.slot.day} P${c.slot.period}`),
+            el("span", {}, `${c.subject} · ${c.batch} · ${c.room}`),
+            el("span", { class: "when" }, c.time)),
+          el("div", { class: "why" }, c.reason)))
+      : [el("p", { class: "cf-none" }, "No conflicts for this teacher.")];
+    return el("article", { class: "cf-card" + (bad ? " bad" : "") },
+      el("div", { class: "cf-head" },
+        el("div", {}, el("b", {}, t.name), el("small", {}, `${t.id} · ${t.subjects.join(", ")}`)),
+        el("span", { class: "badge " + (bad ? "bad" : "ok") }, bad ? `${list.length} conflict${list.length > 1 ? "s" : ""}` : "Clean")),
+      ...items);
+  }));
+}
+
+$("#cf-clear").addEventListener("click", async () => {
+  if (!confirm("Clear the whole conflicts list? Your timetable is not changed.")) return;
+  try {
+    const r = await api("DELETE", "/api/conflicts");
+    toast(`Cleared ${r.cleared} conflict(s).`);
+    await reload();
+  } catch (err) {
+    toast(err.message, false);
+  }
+});
+
+// ---------- 6. Manage data ----------
 
 function renderManage() {
   // Subject checkboxes in the teacher/batch forms (keep what was ticked).
