@@ -40,6 +40,8 @@ public class ConsoleApp {
                     case "11" -> gridForBatch();
                     case "12" -> listAll();
                     case "13" -> deleteEntry();
+                    case "14" -> showConflicts();
+                    case "15" -> clearConflicts();
                     case "0" -> { System.out.println("Bye!"); return; }
                     default -> System.out.println("Invalid choice.");
                 }
@@ -63,6 +65,8 @@ public class ConsoleApp {
                 11. Weekly grid: batch
                 12. List all data
                 13. Delete a class
+                14. Show conflicts (per teacher)
+                15. Clear conflicts list
                  0. Exit
                 ----------------------------------------""");
     }
@@ -133,7 +137,16 @@ public class ConsoleApp {
 
         TimetableEntry e = new TimetableEntry(t, s, r, b, slot);
         String error = manager.checkEntry(e);
-        if (error != null) { System.out.println("Rejected. " + error); return; }
+        if (error != null) {
+            System.out.println("Rejected. " + error);
+            if (Conflict.isClash(error)) {
+                Conflict c = new Conflict(e, error);
+                c.setId(db.insertConflict(c));
+                manager.addConflict(c);
+                System.out.println("(Saved to the conflicts list, option 14.)");
+            }
+            return;
+        }
         e.setId(db.insertEntry(e));
         manager.putEntry(e);
         System.out.println("Entry added: " + e);
@@ -146,6 +159,29 @@ public class ConsoleApp {
         if (!manager.removeEntry(id)) { System.out.println("No class with id " + id + "."); return; }
         db.deleteEntry(id);
         System.out.println("Class deleted.");
+    }
+
+    // ---------- Conflicts ----------
+
+    private void showConflicts() {
+        System.out.println("Blocked clashes, per teacher (" + manager.getConflicts().size() + " in total)");
+        for (Teacher t : manager.getTeachers()) {
+            List<Conflict> list = manager.getConflictsForTeacher(t.getId());
+            System.out.println();
+            System.out.println(t.getId() + " - " + t.getName() + ": "
+                    + (list.isEmpty() ? "no conflicts" : list.size() + " conflict(s)"));
+            for (Conflict c : list) {
+                System.out.println("  [" + c.getKind() + "] " + c.getSlot().getDay() + " P" + c.getSlot().getPeriod()
+                        + "  " + c.getSubject().getCode() + " / " + c.getBatch().getId() + " / " + c.getRoom().getId()
+                        + "  (" + c.getTime() + ")");
+                System.out.println("      " + c.getReason());
+            }
+        }
+    }
+
+    private void clearConflicts() throws SQLException {
+        db.clearConflicts();
+        System.out.println("Cleared " + manager.clearConflicts() + " conflict(s).");
     }
 
     // ---------- Free slots & search ----------

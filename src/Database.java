@@ -63,6 +63,18 @@ public class Database implements AutoCloseable {
                     UNIQUE (room_id, day, period),
                     UNIQUE (batch_id, day, period))""");
 
+            st.execute("""
+                CREATE TABLE IF NOT EXISTS conflicts (
+                    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+                    teacher_id   TEXT NOT NULL REFERENCES teachers(id),
+                    subject_code TEXT NOT NULL REFERENCES subjects(code),
+                    room_id      TEXT NOT NULL REFERENCES rooms(id),
+                    batch_id     TEXT NOT NULL REFERENCES batches(id),
+                    day          TEXT NOT NULL,
+                    period       INTEGER NOT NULL,
+                    reason       TEXT NOT NULL,
+                    created_at   TEXT NOT NULL)""");
+
             try (ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM subjects")) {
                 if (rs.next() && rs.getInt(1) == 0) seed();
             }
@@ -156,6 +168,18 @@ public class Database implements AutoCloseable {
                     m.putEntry(e);
                 }
             }
+
+            try (ResultSet rs = st.executeQuery(
+                    "SELECT id, teacher_id, subject_code, room_id, batch_id, day, period, reason, created_at "
+                    + "FROM conflicts ORDER BY id")) {
+                while (rs.next()) {
+                    m.addConflict(new Conflict(rs.getInt(1),
+                            m.getTeacher(rs.getString(2)), m.getSubject(rs.getString(3)),
+                            m.getRoom(rs.getString(4)), m.getBatch(rs.getString(5)),
+                            new Slot(Day.valueOf(rs.getString(6)), rs.getInt(7)),
+                            rs.getString(8), rs.getString(9)));
+                }
+            }
         }
     }
 
@@ -223,6 +247,33 @@ public class Database implements AutoCloseable {
                 keys.next();
                 return keys.getInt(1);
             }
+        }
+    }
+
+    /** Saves a recorded clash and returns its new id. */
+    public int insertConflict(Conflict c) throws SQLException {
+        String sql = "INSERT INTO conflicts(teacher_id, subject_code, room_id, batch_id, day, period, reason, created_at) "
+                + "VALUES (?,?,?,?,?,?,?,?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, c.getTeacher().getId());
+            ps.setString(2, c.getSubject().getCode());
+            ps.setString(3, c.getRoom().getId());
+            ps.setString(4, c.getBatch().getId());
+            ps.setString(5, c.getSlot().getDay().name());
+            ps.setInt(6, c.getSlot().getPeriod());
+            ps.setString(7, c.getReason());
+            ps.setString(8, c.getTime());
+            ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                keys.next();
+                return keys.getInt(1);
+            }
+        }
+    }
+
+    public void clearConflicts() throws SQLException {
+        try (Statement st = conn.createStatement()) {
+            st.executeUpdate("DELETE FROM conflicts");
         }
     }
 

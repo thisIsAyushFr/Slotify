@@ -40,6 +40,7 @@ Delete `slotify.db` first so you start from the demo data, then run `run.bat`.
 | T1 · DBMS · B1 · R101 · FRI · 1 | Teacher T1 doesn't teach DBMS. |
 | T1 · JAVA · B1 · LAB1 · FRI · 5 | Room LAB1 (capacity 30) is too small for batch B1 (60 students). |
 
+   The three clash rows are saved automatically. Open the **Conflicts** tab (terminal: option 14) to show them under each teacher.
 3. **Accepted class:** T4 · OS · B1 · R101 · MON · 5. It shows up in B1's grid.
 4. **Free slots:** teacher T1 has 37 of 40 free (36 after you add a class for T1); room LAB1 has 40 of 40.
 5. **Search:** by teacher T3, and by subject JAVA (4 classes, sorted by day).
@@ -53,6 +54,7 @@ Delete `slotify.db` first so you start from the demo data, then run `run.bat`.
 | Add class | Pick teacher, subject, batch, room, day, period; shows clash/validation errors |
 | Free slots | Free periods for a teacher or room |
 | Search | Classes by teacher or subject |
+| Conflicts | One card per teacher listing every blocked clash (teacher, room or batch) with when and why; "Clear list" empties it |
 | Manage data | Add subjects, teachers, batches, classrooms |
 
 ## Project layout

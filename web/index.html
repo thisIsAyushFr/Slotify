@@ -18,6 +18,7 @@
       <button class="tab" data-tab="add">Add class</button>
       <button class="tab" data-tab="free">Free slots</button>
       <button class="tab" data-tab="search">Search</button>
+      <button class="tab" data-tab="conflicts">Conflicts</button>
       <button class="tab" data-tab="manage">Manage data</button>
     </nav>
   </header>
@@ -102,7 +103,22 @@
       </div>
     </section>
 
-    <!-- 5. Manage data -->
+    <!-- 5. Conflicts -->
+    <section id="tab-conflicts" class="panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>Teacher conflicts</h2>
+          <div class="controls">
+            <span id="cf-total" class="count"></span>
+            <button id="cf-clear" class="btn" type="button">Clear list</button>
+          </div>
+        </div>
+        <p class="muted">When a class is blocked because the teacher, room or batch is already booked, Slotify keeps a record of it here, under the teacher it was for.</p>
+        <div id="cf-cards" class="cf-grid"></div>
+      </div>
+    </section>
+
+    <!-- 6. Manage data -->
     <section id="tab-manage" class="panel">
       <div class="manage">
         <div class="card">
