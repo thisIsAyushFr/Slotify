@@ -48,7 +48,7 @@ Delete `slotify.db` first so you start from the demo data, then run `run.bat`.
 7. **Persistence:** stop the server, start it again; everything is still there.
 
 ## Pages
-| Tab | What it does |
+| Page | What it does |
 |---|---|
 | Timetable | Mon–Fri × P1–P8 grid for a batch or teacher; ✕ deletes a class |
 | Add class | Pick teacher, subject, batch, room, day, period; shows clash/validation errors |
@@ -56,6 +56,8 @@ Delete `slotify.db` first so you start from the demo data, then run `run.bat`.
 | Search | Classes by teacher or subject |
 | Conflicts | One card per teacher listing every blocked clash (teacher, room or batch) with when and why; "Clear list" empties it |
 | Manage data | Add subjects, teachers, batches, classrooms |
+
+The UI has a light/dark switch (remembered per browser), works on desktop, tablet and phone, and can be used with the keyboard alone.
 
 ## Project layout
 | Path | Purpose |
@@ -78,3 +80,4 @@ Delete `slotify.db` first so you start from the demo data, then run `run.bat`.
 | `DELETE /api/entries?id=N` | Delete a class |
 | `GET /api/free?teacher=T1` or `?room=R101` | Free slots |
 | `GET /api/search?teacher=` / `?subject=` / `?batch=` | Classes, sorted by day and period |
+| `GET /api/report?kind=batch\|teacher\|subject\|room&id=X` | Weekly report as plain text (leave out `id` for all; add `&download=1` to save as a file) |

@@ -157,6 +157,10 @@ public class TimetableManager {
         return search(e -> e.getBatch().getId().equals(batchId));
     }
 
+    public List<TimetableEntry> searchByRoom(String roomId) {
+        return search(e -> e.getRoom().getId().equals(roomId));
+    }
+
     private List<TimetableEntry> search(Predicate<TimetableEntry> filter) {
         return entries.stream().filter(filter).sorted(BY_SLOT).collect(Collectors.toList());
     }
