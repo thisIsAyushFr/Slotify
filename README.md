@@ -82,4 +82,4 @@ The UI has a light/dark switch (remembered per browser), works on desktop, table
 | `GET /api/search?teacher=` / `?subject=` / `?batch=` | Classes, sorted by day and period |
 | `GET /api/report?kind=batch\|teacher\|subject\|room&id=X` | Weekly report as plain text (leave out `id` for all; add `&download=1` to save as a file) |
 
-#
+# Testing
